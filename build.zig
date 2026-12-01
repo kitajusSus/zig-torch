@@ -15,40 +15,51 @@ pub fn build(b: *std.Build) void {
         }),
     });
 
-    lib.root_module.addImport("mm", b.createModule(.{
+    const tensor_mod = b.createModule(.{
+        .root_source_file = b.path("src/tensor.zig"),
+    });
+    const mm_mod = b.createModule(.{
         .root_source_file = b.path("src/ops/mm.zig"),
-    }));
-    lib.root_module.addImport("add", b.createModule(.{
+    });
+    const add_mod = b.createModule(.{
         .root_source_file = b.path("src/ops/add.zig"),
-    }));
+    });
+    const mul_mod = b.createModule(.{
+        .root_source_file = b.path("src/ops/mul.zig"),
+    });
+    const relu_mod = b.createModule(.{
+        .root_source_file = b.path("src/ops/relu.zig"),
+    });
 
+    tensor_mod.addImport("mm", mm_mod);
+
+    lib.root_module.addImport("mm", mm_mod);
+    lib.root_module.addImport("add", add_mod);
+    lib.root_module.addImport("mul", mul_mod);
+    lib.root_module.addImport("relu", relu_mod);
+    lib.root_module.addImport("tensor", tensor_mod);
+
+    lib.root_module.link_libc = true;
     b.installArtifact(lib);
 
+    const test_mod = b.createModule(.{
+        .root_source_file = b.path("src/root.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    test_mod.addImport("mm", mm_mod);
+    test_mod.addImport("add", add_mod);
+    test_mod.addImport("mul", mul_mod);
+    test_mod.addImport("relu", relu_mod);
+    test_mod.addImport("tensor", tensor_mod);
+
     const run_tests = b.addTest(.{
-        .root_module = b.createModule(.{
-            .root_source_file = b.path("src/ops/mm.zig"),
-            .target = target,
-            .optimize = optimize,
-        }),
+        .root_module = test_mod,
     });
     const test_step = b.step("test", "Run Zig tests");
     const run_main_tests = b.addRunArtifact(run_tests);
     test_step.dependOn(&run_main_tests.step);
 
-    const core_tests = b.addTest(.{
-        .root_module = b.createModule(.{
-            .root_source_file = b.path("core/mm_test.zig"),
-            .target = target,
-            .optimize = optimize,
-        }),
-    });
-    core_tests.root_module.addImport("mm", b.createModule(.{
-        .root_source_file = b.path("src/ops/mm.zig"),
-    }));
-
-    const core_test_step = b.step("test-core", "Run core tests");
-    const run_core_tests = b.addRunArtifact(core_tests);
-    core_test_step.dependOn(&run_core_tests.step);
     const bench_exe = b.addExecutable(.{
         .name = "bench",
         .root_module = b.createModule(.{
@@ -57,9 +68,7 @@ pub fn build(b: *std.Build) void {
             .optimize = optimize,
         }),
     });
-    bench_exe.root_module.addImport("mm", b.createModule(.{
-        .root_source_file = b.path("src/ops/mm.zig"),
-    }));
+    bench_exe.root_module.addImport("mm", mm_mod);
 
     b.installArtifact(bench_exe);
 

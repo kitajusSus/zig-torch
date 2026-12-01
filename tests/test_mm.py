@@ -1,12 +1,17 @@
 import numpy as np
-import pytest
 import sys
 import os
-import numpy as np
 sys.path.append(os.path.join(os.path.dirname(__file__), "..", "python"))
 from zigtorch import matrix_multiply
 
-@pytest.mark.parametrize(
+try:
+    import pytest
+    parametrize = pytest.mark.parametrize
+except ImportError:
+    def parametrize(*args, **kwargs):
+        return lambda f: f
+
+@parametrize(
     "shape_a, shape_b",
     [
         ((2, 3), (3, 2)),
@@ -27,5 +32,15 @@ def test_dimension_mismatch_raises():
     A = np.random.rand(2, 3).astype(np.float32)
     B = np.random.rand(4, 2).astype(np.float32)
 
-    with pytest.raises(ValueError):
+    try:
         matrix_multiply(A, B)
+        assert False, "Should have raised ValueError"
+    except ValueError:
+        pass
+
+if __name__ == "__main__":
+    for sa, sb in [((2, 3), (3, 2)), ((4, 4), (4, 4)), ((16, 16), (16, 16))]:
+        test_zig_mm_matches_numpy(sa, sb)
+    test_dimension_mismatch_raises()
+    print("✓ All test_mm tests passed!")
+

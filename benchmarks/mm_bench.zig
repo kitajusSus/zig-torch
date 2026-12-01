@@ -1,19 +1,12 @@
 const std = @import("std");
 const mm = @import("mm");
-const Io = std.Io; // new interface for time measurment 20.02.2026
-//  link https://codeberg.org/ziglang/zig/commit/922ab8b8bc3b6dc14da9393b65ca2601f9a82728
+const Io = std.Io; // Threaded IO interface for high-precision time measurement
 
-pub fn main(init: std.process.Init) !void {
-    // YOU CAN INITIALIZE SOMETHING HERE
-    _ = init; // you dont know it you gonna need it XD  STILL
-    var gpa = std.heap.GeneralPurposeAllocator(.{}){};
-    defer _ = gpa.deinit();
-    const allocator = gpa.allocator();
-    // reading docs to find answer to question "How to use new Io interface
-    // for time measurment?" was painfull, but I think I got it maybe partialy right.
-    // If you know better way please tell me.
-    // i dont understand  how these docs are structured and writen but samurai dont have destination
-    // he has only path
+pub fn main() !void {
+    var debug_alloc = std.heap.DebugAllocator(.{}){};
+    defer _ = debug_alloc.deinit();
+    const allocator = debug_alloc.allocator();
+
     var threaded = Io.Threaded.init(allocator, .{
         .environ = .empty,
     });
